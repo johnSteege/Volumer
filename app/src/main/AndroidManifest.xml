@@ -5,10 +5,9 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Required for the foreground service and muting media -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- Required if you eventually target Android 14 (API 34+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:allowBackup="true"
@@ -31,9 +30,22 @@
         </activity>
 
         <service
-            android:name=".VolumeService"
+            android:name=".BedtimeService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".PersistentService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Persistent service for monitoring and reacting to volume changes." />
+        </service>
+
+        <receiver
+            android:name=".MuteMessageReceiver"
+            android:exported="false" />
 
     </application>
 </manifest>
