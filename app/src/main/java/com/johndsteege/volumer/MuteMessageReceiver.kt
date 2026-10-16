@@ -8,14 +8,36 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.util.Log
+import androidx.core.content.getSystemService
 
 class MuteMessageReceiver : BroadcastReceiver() {
+    companion object {
+        const val ACTION_MUTE_AUDIO = "com.johndsteege.volumer.MUTE_AUDIO"
+//        const val ACTION_NOTIFICATION_CANCEL = "com.johndsteege.volumer.NOTIFICATION_CANCEL"
+    }
 
     override fun onReceive(context: Context?, intent: Intent?) {
         Log.d("MuteMessageReceiver", "onReceive")
 
         if (context != null) {
-            muteMusicAndStop(context)
+
+            when (intent?.action) {
+                ACTION_MUTE_AUDIO -> {
+                    muteMusicAndStop(context)
+                }
+
+//                ACTION_NOTIFICATION_CANCEL -> {
+//                    val serviceIntent = Intent(context, PersistentService::class.java).apply {
+//                        action = PersistentService.ACTION_SNOOZE_MUTE_MESSAGE
+//                    }
+//                    context.startForegroundService(serviceIntent)
+//                }
+
+                else -> {
+                    Log.w("MuteMessageReceiver", "Unknown action ${intent?.action}")
+                }
+            }
+
         } else {
             Log.w("MuteMessageReceiver", "Context is null")
         }
@@ -29,7 +51,7 @@ class MuteMessageReceiver : BroadcastReceiver() {
     }
 
     private fun stopBackgroundMedia(context: Context) {
-        val audioManager = context.getSystemService(AUDIO_SERVICE) as AudioManager
+        val audioManager: AudioManager = context.getSystemService()!!
 
         val audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
@@ -46,7 +68,7 @@ class MuteMessageReceiver : BroadcastReceiver() {
     }
 
     private fun setMusicVolume(context: Context, volume: Int) {
-        val audioManager = context.getSystemService(AUDIO_SERVICE) as AudioManager
+        val audioManager: AudioManager = context.getSystemService()!!
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
     }
 }

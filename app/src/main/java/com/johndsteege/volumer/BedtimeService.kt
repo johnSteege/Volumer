@@ -18,6 +18,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.getSystemService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -28,10 +29,13 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.minutes
 
 class BedtimeService : Service() {
-    private val sleepTimerDuration: Duration = 25.seconds // 20.minutes
+    private val audioManager: AudioManager
+        get() = getSystemService()!!
+
+    private val sleepTimerDuration: Duration = 20.minutes
 
     private var timerJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main + Job())
@@ -75,8 +79,8 @@ class BedtimeService : Service() {
             "Volumer Bedtime Service",
             NotificationManager.IMPORTANCE_LOW
         )
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(channel)
+        val notificationManager: NotificationManager = getSystemService()!!
+        notificationManager.createNotificationChannel(channel)
 
         // Register charge connection receiver
         val filter = IntentFilter().apply {
@@ -236,13 +240,10 @@ class BedtimeService : Service() {
     }
 
     private fun setMusicVolume(volume: Int) {
-        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
     }
 
     private fun stopBackgroundMedia() {
-        val audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
-
         val audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
