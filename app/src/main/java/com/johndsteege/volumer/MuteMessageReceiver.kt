@@ -23,7 +23,7 @@ class MuteMessageReceiver : BroadcastReceiver() {
 
             when (intent?.action) {
                 ACTION_MUTE_AUDIO -> {
-                    muteMusicAndStop(context)
+                    CommonStuff.muteMusicAndStop(context)
                 }
 
 //                ACTION_NOTIFICATION_CANCEL -> {
@@ -43,32 +43,32 @@ class MuteMessageReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun muteMusicAndStop(context: Context) {
-        // Log.d("BedtimeService", "muteMusicAndStop")
-
-        stopBackgroundMedia(context)
-        setMusicVolume(context, 0)
-    }
-
-    private fun stopBackgroundMedia(context: Context) {
-        val audioManager: AudioManager = context.getSystemService()!!
-
-        val audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-
-        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(audioAttributes).build()
-
-        // Requesting focus forces other active media players to pause/stop
-        val result = audioManager.requestAudioFocus(focusRequest)
-
-        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { // Immediately abandon focus so your app doesn't hold onto it
-            audioManager.abandonAudioFocusRequest(focusRequest)
-        }
-    }
-
-    private fun setMusicVolume(context: Context, volume: Int) {
-        val audioManager: AudioManager = context.getSystemService()!!
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
-    }
+//    private fun muteMusicAndStop(context: Context) {
+//        // Log.d("BedtimeService", "muteMusicAndStop")
+//
+//        stopBackgroundMedia(context)
+//        setMusicVolume(context, 0)
+//    }
+//
+//    private fun stopBackgroundMedia(context: Context) {
+//        val audioManager: AudioManager = context.getSystemService()!!
+//
+//        val audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+//            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+//
+//        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+//            .setAudioAttributes(audioAttributes).build()
+//
+//        // Requesting focus forces other active media players to pause/stop
+//        val result = audioManager.requestAudioFocus(focusRequest)
+//
+//        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { // Immediately abandon focus so your app doesn't hold onto it
+//            audioManager.abandonAudioFocusRequest(focusRequest)
+//        }
+//    }
+//
+//    private fun setMusicVolume(context: Context, volume: Int) {
+//        val audioManager: AudioManager = context.getSystemService()!!
+//        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
+//    }
 }

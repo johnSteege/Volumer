@@ -26,6 +26,11 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.Calendar
+import java.util.concurrent.TimeUnit
 
 class PersistentService : Service() {
 
@@ -72,12 +77,12 @@ class PersistentService : Service() {
         // Log.d("PersistentService", "onCreate")
 
         createNotificationChannel(
-            NotificationHelper.PERSISTENT_CHANNEL_ID,
+            CommonStuff.NotificationHelper.PERSISTENT_CHANNEL_ID,
             "Volumer Persistent Service",
             NotificationManager.IMPORTANCE_NONE
         )
         createNotificationChannel(
-            NotificationHelper.MUTE_MESSAGE_CHANNEL_ID,
+            CommonStuff.NotificationHelper.MUTE_MESSAGE_CHANNEL_ID,
             "Volumer Mute Message",
             NotificationManager.IMPORTANCE_LOW
         )
@@ -87,6 +92,8 @@ class PersistentService : Service() {
             IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
             RECEIVER_EXPORTED
         )
+
+        scheduleBedtimeTask(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -150,7 +157,7 @@ class PersistentService : Service() {
         )
 
         val notification =
-            NotificationCompat.Builder(this, NotificationHelper.PERSISTENT_CHANNEL_ID)
+            NotificationCompat.Builder(this, CommonStuff.NotificationHelper.PERSISTENT_CHANNEL_ID)
                 .setContentTitle("Volumer")
                 .setContentText("Volumer persistent service notification")
                 .setSmallIcon(R.drawable.hearing)
@@ -195,11 +202,11 @@ class PersistentService : Service() {
     }
 
     private fun isMuteMessageNotificationShown(): Boolean {
-        return notificationManager.activeNotifications.any { it.id == NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID }
+        return notificationManager.activeNotifications.any { it.id == CommonStuff.NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID }
     }
 
     private fun isBedtimeNotificationShown(): Boolean {
-        return notificationManager.activeNotifications.any { it.id == NotificationHelper.BEDTIME_NOTIFICATION_ID }
+        return notificationManager.activeNotifications.any { it.id == CommonStuff.NotificationHelper.BEDTIME_NOTIFICATION_ID }
     }
 
     private fun isAudioDeviceConnected(): Boolean {
@@ -286,7 +293,7 @@ class PersistentService : Service() {
         )
 
         val notification =
-            NotificationCompat.Builder(this, NotificationHelper.MUTE_MESSAGE_CHANNEL_ID)
+            NotificationCompat.Builder(this, CommonStuff.NotificationHelper.MUTE_MESSAGE_CHANNEL_ID)
                 .setContentTitle("Mute Audio")
                 .setContentText("Click to mute media volume.\nSwipe to snooze.")
                 .setSmallIcon(R.drawable.mute)
@@ -295,16 +302,48 @@ class PersistentService : Service() {
                 .addAction(R.drawable.mute, "Mute", actionIntent)
                 .build()
 
-        notificationManager.notify(NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID, notification)
+        notificationManager.notify(
+            CommonStuff.NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID,
+            notification
+        )
 
         snoozeJob?.cancel()
     }
 
     private fun hideMuteMessageNotification() {
         // Log.d("PersistentService", "hideMuteMessageNotification")
-        notificationManager.cancel(NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID)
+        notificationManager.cancel(CommonStuff.NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID)
 
         snoozeJob?.cancel()
+    }
+
+    private fun scheduleBedtimeTask(context: Context) {
+        val currentDate = Calendar.getInstance()
+        val dueDate = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 22) // 10 PM
+            set(Calendar.MINUTE, 30)      // 30 mins
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+
+            // If 10:30 PM has already passed today, schedule for tomorrow
+            if (before(currentDate)) {
+                add(Calendar.HOUR_OF_DAY, 24)
+            }
+        }
+
+        val initialDelay = dueDate.timeInMillis - currentDate.timeInMillis
+
+        // Repeat every 24 hours
+        val dailyWorkRequest = PeriodicWorkRequestBuilder<BedtimeWorker>(24, TimeUnit.HOURS)
+            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
+            .build()
+
+        // Enqueue unique periodic work to prevent duplicate schedules on app re-launches
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "BedtimeTask",
+            ExistingPeriodicWorkPolicy.KEEP,
+            dailyWorkRequest
+        )
     }
 
     private fun onKillService() {
@@ -319,7 +358,7 @@ class PersistentService : Service() {
 
         ServiceCompat.startForeground(
             this,
-            NotificationHelper.PERSISTENT_NOTIFICATION_ID,
+            CommonStuff.NotificationHelper.PERSISTENT_NOTIFICATION_ID,
             notification,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         )

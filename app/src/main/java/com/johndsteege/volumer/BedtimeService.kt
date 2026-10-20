@@ -75,7 +75,7 @@ class BedtimeService : Service() {
 
         // Create notification channel
         val channel = NotificationChannel(
-            NotificationHelper.BEDTIME_CHANNEL_ID,
+            CommonStuff.NotificationHelper.BEDTIME_CHANNEL_ID,
             "Volumer Bedtime Service",
             NotificationManager.IMPORTANCE_LOW
         )
@@ -133,7 +133,7 @@ class BedtimeService : Service() {
     private fun onInitialize() {
         Log.d("BedtimeService", "onInitialize")
 
-        setMusicVolume(4)
+        CommonStuff.setMusicVolume(this, 4)
 
         if (isChargingNow()) {
             onChargingStart()
@@ -156,7 +156,7 @@ class BedtimeService : Service() {
         val targetTimeString = timeFormat(targetTime)
 
         val notification =
-            NotificationCompat.Builder(this, NotificationHelper.BEDTIME_CHANNEL_ID)
+            NotificationCompat.Builder(this, CommonStuff.NotificationHelper.BEDTIME_CHANNEL_ID)
                 .setContentTitle("Sleep Timer")
                 .setContentText("Muting music at $targetTimeString\nSwipe to cancel timer")
                 .setSmallIcon(R.drawable.charger).setUsesChronometer(true)
@@ -174,7 +174,7 @@ class BedtimeService : Service() {
         timerJob?.cancel()
 
         val notification =
-            NotificationCompat.Builder(this, NotificationHelper.BEDTIME_CHANNEL_ID)
+            NotificationCompat.Builder(this, CommonStuff.NotificationHelper.BEDTIME_CHANNEL_ID)
                 .setContentTitle("Bedtime Music")
                 .setContentText("Waiting for charging to begin")
                 .setSmallIcon(R.drawable.moon).setUsesChronometer(false)
@@ -193,7 +193,8 @@ class BedtimeService : Service() {
     private fun onTimerComplete() {
         Log.d("BedtimeService", "onTimerComplete")
 
-        muteMusicAndStop()
+        CommonStuff.muteMusicAndStop(this)
+        stopSelf()
         onKillService()
     }
 
@@ -210,7 +211,7 @@ class BedtimeService : Service() {
 
         ServiceCompat.startForeground(
             this,
-            NotificationHelper.BEDTIME_NOTIFICATION_ID,
+            CommonStuff.NotificationHelper.BEDTIME_NOTIFICATION_ID,
             notification,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         )
@@ -230,33 +231,33 @@ class BedtimeService : Service() {
         return System.currentTimeMillis() + sleepTimerDuration.inWholeMilliseconds
     }
 
-    private fun muteMusicAndStop() {
-        // Log.d("BedtimeService", "muteMusicAndStop")
-
-        stopBackgroundMedia()
-        setMusicVolume(0)
-
-        stopSelf()
-    }
-
-    private fun setMusicVolume(volume: Int) {
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
-    }
-
-    private fun stopBackgroundMedia() {
-        val audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-
-        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(audioAttributes).build()
-
-        // Requesting focus forces other active media players to pause/stop
-        val result = audioManager.requestAudioFocus(focusRequest)
-
-        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { // Immediately abandon focus so your app doesn't hold onto it
-            audioManager.abandonAudioFocusRequest(focusRequest)
-        }
-    }
+    //    private fun muteMusicAndStop() {
+    //        // Log.d("BedtimeService", "muteMusicAndStop")
+    //
+    //        stopBackgroundMedia()
+    //        setMusicVolume(0)
+    //
+    //        stopSelf()
+    //    }
+    //
+    //    private fun setMusicVolume(volume: Int) {
+    //        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, volume, AudioManager.FLAG_SHOW_UI)
+    //    }
+    //
+    //    private fun stopBackgroundMedia() {
+    //        val audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+    //            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+    //
+    //        val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+    //            .setAudioAttributes(audioAttributes).build()
+    //
+    //        // Requesting focus forces other active media players to pause/stop
+    //        val result = audioManager.requestAudioFocus(focusRequest)
+    //
+    //        if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { // Immediately abandon focus so your app doesn't hold onto it
+    //            audioManager.abandonAudioFocusRequest(focusRequest)
+    //        }
+    //    }
 
     // Creates the PendingIntent that routes back to onStartCommand
     private fun getPendingIntent(intentAction: String): PendingIntent {
