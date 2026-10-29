@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
     ) { isGranted ->
         if (isGranted) {
             startBedtimeService()
+            onMuteMessageClick()
         }
     }
 

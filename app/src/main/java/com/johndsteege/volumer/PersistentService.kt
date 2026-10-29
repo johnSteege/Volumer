@@ -53,7 +53,7 @@ class PersistentService : Service() {
         const val ACTION_INITIALIZE = "com.johndsteege.volumer.INITIALIZE"
         const val ACTION_SNOOZE_MUTE_MESSAGE = "com.johndsteege.volumer.SNOOZE_MUTE_MESSAGE"
 
-        //        const val ACTION_REFRESH_MUTE_MESSAGE = "com.johndsteege.volumer.REFRESH_MUTE_MESSAGE"
+        const val ACTION_REFRESH_MUTE_MESSAGE = "com.johndsteege.volumer.REFRESH_MUTE_MESSAGE"
         const val ACTION_KILL_SERVICE = "com.johndsteege.volumer.KILL_SERVICE"
     }
 
@@ -112,10 +112,10 @@ class PersistentService : Service() {
                 return START_NOT_STICKY
             }
 
-            //            ACTION_REFRESH_MUTE_MESSAGE -> {
-            //                onVolumeChanged(getCurrentVolume())
-            //                return START_NOT_STICKY
-            //            }
+            ACTION_REFRESH_MUTE_MESSAGE -> {
+                onVolumeChanged(getCurrentVolume(), true)
+                return START_NOT_STICKY
+            }
 
             ACTION_KILL_SERVICE -> {
                 onKillService()
@@ -168,14 +168,16 @@ class PersistentService : Service() {
         foregroundNotification(notification)
     }
 
-    private fun onVolumeChanged(volume: Int) {
+    private fun onVolumeChanged(volume: Int, forceRefresh: Boolean = false) {
         // Log.d("PersistentService", "onVolumeChanged")
 
-        // Debouncing to avoid processing rapid volume changes
-        if (SystemClock.elapsedRealtime() - latestVolumeTime < debounceTimeout) {
-            if ((volume > 0) == (latestVolumeProcessed > 0)) {
-                // Volume is similar to latest and still within debounce time
-                return
+        if(!forceRefresh) {
+            // Debouncing to avoid processing rapid volume changes
+            if (SystemClock.elapsedRealtime() - latestVolumeTime < debounceTimeout) {
+                if ((volume > 0) == (latestVolumeProcessed > 0)) {
+                    // Volume is similar to latest and still within debounce time
+                    return
+                }
             }
         }
 
@@ -300,6 +302,7 @@ class PersistentService : Service() {
                 .setOngoing(false)
                 .setDeleteIntent(cancelIntent) // Triggers on user swipe away
                 .addAction(R.drawable.mute, "Mute", actionIntent)
+                .setContentIntent(actionIntent)
                 .build()
 
         notificationManager.notify(
@@ -348,6 +351,7 @@ class PersistentService : Service() {
 
     private fun onKillService() {
         // Log.d("PersistentService", "onKillService")
+        notificationManager.cancel(CommonStuff.NotificationHelper.MUTE_MESSAGE_NOTIFICATION_ID)
         stopReceiver()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

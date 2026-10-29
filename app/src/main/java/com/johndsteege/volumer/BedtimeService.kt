@@ -194,7 +194,6 @@ class BedtimeService : Service() {
         Log.d("BedtimeService", "onTimerComplete")
 
         CommonStuff.muteMusicAndStop(this)
-        stopSelf()
         onKillService()
     }
 
@@ -203,6 +202,9 @@ class BedtimeService : Service() {
 
         timerJob?.cancel()
         stopForeground(STOP_FOREGROUND_REMOVE) // Instantly removes the notification
+
+        refreshMuteMessage()
+
         stopSelf() // Kills the service
     }
 
@@ -215,6 +217,15 @@ class BedtimeService : Service() {
             notification,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
         )
+
+        refreshMuteMessage()
+    }
+
+    private fun refreshMuteMessage() {
+        val muteMessageIntent = Intent(this, PersistentService::class.java).apply {
+            action = PersistentService.ACTION_REFRESH_MUTE_MESSAGE
+        }
+        startService(muteMessageIntent)
     }
 
     private fun isChargingNow(): Boolean {
