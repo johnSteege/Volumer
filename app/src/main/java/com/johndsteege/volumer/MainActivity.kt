@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.johndsteege.volumer.ui.theme.VolumerTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -40,8 +41,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // apply theme from Theme.kt
+
+
         setContent {
-            MaterialTheme {
+            VolumerTheme() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     MainScreen()
                 }
